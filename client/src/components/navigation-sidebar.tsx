@@ -1,15 +1,14 @@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { bookContent as paperContent } from "@shared/book-content";
 
-// Create a table of contents based on "Why Was Socrates Executed? And Other Essays" content
+// Create a table of contents based on "Totem and Taboo" by Sigmund Freud
 const createTableOfContents = () => {
   const tableOfContents: Array<{ id: string; title: string; level: number }> = [
-    { id: "why-socrates-executed", title: "Why was Socrates executed?", level: 0 },
-    { id: "platos-cave-allegory", title: "The Meaning of Plato's Cave Allegory", level: 0 },
-    { id: "platos-theory-forms", title: "A One Page Proof of Plato's Theory of Forms", level: 0 },
-    { id: "platos-republic-pol-pot", title: "Plato's Republic as Pol Potist Bureaucracy", level: 0 },
-    { id: "political-basis-epistemology", title: "The Political Basis of Plato's Epistemological Views", level: 0 },
-    { id: "philosophy-as-psychopathology", title: "Philosophy as Psychopathology", level: 0 }
+    { id: "section-1", title: "Chapter I: The Horror of Incest", level: 0 },
+    { id: "section-2", title: "Chapter II: Taboo and Emotional Ambivalence", level: 0 },
+    { id: "section-3", title: "Chapter III: Animism, Magic and the Omnipotence of Thoughts", level: 0 },
+    { id: "section-4", title: "Chapter IV: The Return of Totemism in Childhood", level: 0 },
+    { id: "section-5", title: "Chapter V: The Totem Meal and the Origins of Religion", level: 0 }
   ];
   
   return tableOfContents;
