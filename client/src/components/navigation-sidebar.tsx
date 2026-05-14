@@ -4,13 +4,14 @@ import { bookContent as paperContent } from "@shared/book-content";
 // Create a table of contents based on "Totem and Taboo" by Sigmund Freud
 const createTableOfContents = () => {
   const tableOfContents: Array<{ id: string; title: string; level: number }> = [
-    { id: "section-1", title: "Chapter I: The Horror of Incest", level: 0 },
-    { id: "section-2", title: "Chapter II: Taboo and Emotional Ambivalence", level: 0 },
-    { id: "section-3", title: "Chapter III: Animism, Magic and the Omnipotence of Thoughts", level: 0 },
-    { id: "section-4", title: "Chapter IV: The Return of Totemism in Childhood", level: 0 },
-    { id: "section-5", title: "Chapter V: The Totem Meal and the Origins of Religion", level: 0 }
+    { id: "section-1", title: "Front Matter & Preface", level: 0 },
+    { id: "section-2", title: "Chapter I: The Horror of Incest", level: 0 },
+    { id: "section-7", title: "Chapter II: Taboo and Emotional Ambivalence", level: 0 },
+    { id: "section-25", title: "Chapter III: Animism, Magic and the Omnipotence of Thoughts", level: 0 },
+    { id: "section-33", title: "Chapter IV: The Return of Totemism in Childhood", level: 0 },
+    { id: "section-56", title: "Index & Back Matter", level: 0 },
   ];
-  
+
   return tableOfContents;
 };
 
