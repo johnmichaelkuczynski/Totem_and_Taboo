@@ -5,94 +5,12 @@ export const bookContent: BookContent = {
     {
       id: "section-1",
       title: "Section 1",
-      content: `cine, and psychotherapy were a lifelong journey round and back to the early passion of his youth for the
-history of mankind, for the origins of religion and moral- ity – an interest which at the height of his career broke
-out to such magniﬁcent effect in Totem and Taboo .’
-Thomas Mann ‘Relations between social anthropology and psycho-
-logy are still ill-deﬁned and unstable. But in any reso- l u t i o n o f t h e m t h e w o r k o f p s y c h o a n a l y s t s m u s t b e
-taken very seriously into account. It is very useful, then, to have this new translation of the pioneer work.’
-Nature ‘F reu d had a stro n g element of the artist in his co m -
-position. Nearly all his work was well translated into
-English, with one glaring exception: Totem and Taboo .
-
-Now , at last ... justice has been d o n e .... T h e bo ok itself is one of the most fascinating and characteristic,
-and also of the most speculative, in the whole Freudian canon.’
-Books of the Month
-Sigmund
-Freud
-Totem and Taboo
-
-Some Points of Agreement between the
-
-Mental Lives of Savages and Neurotics
-
-Authorized translation by James Strachey
-London and New York
-
-First published 1913 by Hugo Heller
-
-English edition ﬁrst published in the United Kingdom 1919 by George Routledge & Sons
-This translation ﬁrst published 1950 by Routledge & Kegan Paul
-First published in Routledge Classics 2001 by Routledge
-11 New Fetter Lane, London EC4P 4EE
-
-Routledge is an imprint of the T aylor & F rancis Group
-This edition published in the Taylor & Francis e-Library, 2004.
-
-Translation © 1950 Routledge & Kegan Paul
-All rights reserved. No part of this book may be reprinted or reproduced or utilised in any form or by any electronic,
-mechanical, or other means, now known or hereafter invented, including photocopying and recording, or in
-any information storage or retrieval system, without permission in writing from the publishers.
-
-British Library Cataloguing in Publication Data
-A catalogue record for this book is available from the British Library
-ISBN 0-203-16470-9 Master e-book ISBN
-
-ISBN 0-203-25893-2 (Adobe eReader Format)
-ISBN 0–415–25387–X (Print Edition)
-C ONTENTS
-
-T ranslator’s N ote vii
-P reface ix
-
-P reface to the H ebrew T ranslation xiii 1 The Horror of Incest 1
-2 Taboo and Emotional Ambivalence 21 3 Animism, Magic and the Omnipotence of
-Thoughts 87 4 The Return of Totemism in Childhood 116
-L ist of Works referred to in the Text 188
-
-I ndex 195
-
-T RANSLATOR’S N OTE
-
-As Freud explains in his own preface, the four essays comprised in this volume were originally published in the pages of the
-periodical Imago (Vienna) under the title ‘Über einige Überein- stimmungen im Seelenleben der Wilden und der Neurotiker’
-[‘On Some Points of Agreement between the Mental Lives of
-Savages and Neurotics’]—the ﬁ rst and second essays in Vol. I (1912) and the third and fourth in Vol. II (1913). All four essays
-were collected and published under the new title of Totem und Tabu in 1913 (Vienna, Hugo Heller). New editions appeared in 1920,
-1922 and 1934 and the work was included in Volume X of
-Freud’s Gesammelte Schriften (Vienna, 1924) and as Volume IX of his Gesammelte Werke (London, 1940). None of these later editions
-show any variations of substance from the original one. An Eng- lish translation by A. A. Brill was published in New York in 1918
-(London, 1919). The book has also been translated into Hun- garian (1918), Spanish (1923), Portuguese ( n.d. ), French (1924),
-Japanese (twice, 1930 and 1934) and Hebrew (1939). The last of these was introduced by a specially written preface, which,
-viii translator’s note on account of its particular interest, I have included in this
-volume.
-
-For the purposes of the present, entirely new, version I have made an e ﬀ ort to verify all quotations and references so far as
-possible; and I have put right a considerable number of inaccur- acies which had crept into the German editions. Particulars of all
-works referred to in the text will be found in a list at the end of the volume. The responsibility for any matter printed between
-square brackets is mine.
-
-My grateful thanks are due to Miss Anna Freud for her critical revision of the entire translation, and to Mr. Roger Money-Kyrle
-for reading through the typescript and making many helpful suggestions.
-
-J. S.
-
-P REFACE
+      content: `PREFACE
 
 The four essays that follow were originally published (under a heading which serves as the present book’s sub-title) in the ﬁ rst
 two volumes of Imago , a periodical issued under my direction.
 
-They represent a ﬁ rst attempt on my part at applying the point of view and the ﬁ ndings of psycho-analysis to some unsolved prob-
+They represent a ﬁrst attempt on my part at applying the point of view and the ﬁ ndings of psycho-analysis to some unsolved prob-
 lems of social psychology [ Völkerpsychologie ]. Thus they o ﬀ er a methodological contrast on the one hand to Wilhelm Wundt’s
 extensive work, which applies the hypotheses and working methods of non -analytic psychology to the same purposes, and
 on the other hand to the writings of the Zurich school of psycho-analysis, which endeavour, on the contrary, to solve the
@@ -101,8 +19,7 @@ readily confess that it was from these two sources that I received the ﬁ rst s
 
 I am fully conscious of the de ﬁ ciencies of these studies. I need not mention those which are necessarily characteristic of pion-
 eering work; but others require a word of explanation. The four x preface
-essays collected in these pages aim at arousing the interest of a fairly wide circle of educated readers, but they cannot in fact be
-understood and appreciated except by those few who are no longer strangers to the essential nature of psycho-analysis. They
+essays collected in these pages aim at arousing the interest of a fairly wide circle of educated readers, but they cannot in fact be understood and appreciated except by those few who are no longer strangers to the essential nature of psycho-analysis. They
 seek to bridge the gap between students of such subjects as social anthropology, philology and folklore on the one hand,
 and psycho-analysts on the other. Yet they cannot o ﬀ er to either side what each lacks—to the former an adequate initiation into
 the new psychological technique or to the latter a su ﬃ cient grasp of the material that awaits treatment. They must therefore
@@ -141,8 +58,7 @@ ignorant of the language of holy writ, who is completely estranged from the reli
 other religion—and who cannot take a share in nationalist ideals, but who has yet never repudiated his people, who feels
 that he is in his essential nature a Jew and who has no desire to alter that nature. If the question were put to him: ‘Since you have
 abandoned all these common characteristics of your country- men, what is there left to you that is Jewish?’ he would reply: ‘A
-very great deal, and probably its very essence.’ He could not now express that essence clearly in words; but some day, no doubt, it
-will become accessible to the scienti ﬁ c mind.
+very great deal, and probably its very essence.’ He could not now express that essence clearly in words; but some day, no doubt, it will become accessible to the scientiﬁc mind.
 
 Thus it is an experience of a quite special kind for such an author when a book of his is translated into the Hebrew
 1 [This preface was ﬁ rst published in German in Ges. Werke , 12 , 385 (1934). It
@@ -154,9 +70,8 @@ Jewish standpoint and makes no exceptions in favour of Jewry.
 The author hopes, however, that he will be at one with his readers in the conviction that unprejudiced science cannot
 remain a stranger to the spirit of the new Jewry.
 
-V , December 1930.
+December 1930.
 
-1
 
 THE HORROR OF INCEST
 
