@@ -5009,3 +5009,9 @@ Tuareg 63, 67 Zweifel , J . 58`
     }
   ]
 };
+
+export const getBookTitle = () => bookContent.title;
+export const getBookAuthor = () => bookContent.author;
+export const getBookSections = () => bookContent.sections;
+export const getBookSection = (id: string) => bookContent.sections.find(section => section.id === id);
+export const getFullDocumentContent = () => bookContent.sections.map(section => section.content).join('\n\n');
