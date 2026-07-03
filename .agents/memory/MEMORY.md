@@ -1,0 +1,2 @@
+- [Vite fullstack deploy pitfalls](vite-fullstack-deploy.md) — deploy run cmd must set NODE_ENV=production & match built file (dist/index.js ESM), else prod boots Vite dev mode → blank page + crash loop.
+- [Linked account secrets not injected](linked-account-secrets.md) — "Link Account Secrets" (chain icon) are NOT delivered to the running app; must re-add as regular secrets with real values.
