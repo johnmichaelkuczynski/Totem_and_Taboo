@@ -257,7 +257,7 @@ export default function PodcastModal({
                 onCheckedChange={(checked) => setGenerateAudio(checked === true)}
               />
               <Label htmlFor="generate-audio" className="text-sm font-medium">
-                Generate Audio Narration (+4 credits)
+                Generate Audio Narration
               </Label>
             </div>
             

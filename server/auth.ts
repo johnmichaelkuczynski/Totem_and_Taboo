@@ -92,14 +92,8 @@ export function isAdmin(user: User | null): boolean {
 }
 
 export function canAccessFeature(user: User | null): boolean {
-  if (!user) return false;
-  
-  // Admin bypass: jmkuczynski@yahoo.com gets unlimited access
-  if (isAdmin(user)) {
-    return true;
-  }
-  
-  return user.credits > 0;
+  // Credit system removed: everyone gets full access
+  return true;
 }
 
 export function getPreviewResponse(fullResponse: string, isUnregistered: boolean): string {

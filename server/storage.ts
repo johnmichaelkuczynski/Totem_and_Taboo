@@ -1,4 +1,4 @@
-import { chatMessages, instructions, rewrites, quizzes, studyGuides, studentTests, users, sessions, purchases, testResults, type ChatMessage, type InsertChatMessage, type Instruction, type InsertInstruction, type Rewrite, type InsertRewrite, type Quiz, type InsertQuiz, type StudyGuide, type InsertStudyGuide, type StudentTest, type InsertStudentTest, type User, type InsertUser, type Session, type InsertSession, type Purchase, type InsertPurchase, type TestResult, type InsertTestResult } from "@shared/schema";
+import { chatMessages, instructions, rewrites, quizzes, studyGuides, studentTests, users, sessions, purchases, testResults, visits, type ChatMessage, type InsertChatMessage, type Instruction, type InsertInstruction, type Rewrite, type InsertRewrite, type Quiz, type InsertQuiz, type StudyGuide, type InsertStudyGuide, type StudentTest, type InsertStudentTest, type User, type InsertUser, type Session, type InsertSession, type Purchase, type InsertPurchase, type TestResult, type InsertTestResult, type Visit, type InsertVisit } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
 
@@ -46,6 +46,9 @@ export interface IStorage {
   getTestResultsByUserId(userId: number): Promise<TestResult[]>;
   getTestResultsByStudentTestId(studentTestId: number): Promise<TestResult[]>;
 
+  // Visitor analytics
+  createVisit(visit: InsertVisit): Promise<Visit>;
+  getAllVisits(): Promise<Visit[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -369,6 +372,30 @@ export class MemStorage implements IStorage {
       .filter(result => result.studentTestId === studentTestId)
       .sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime());
   }
+
+  // Visitor analytics (in-memory)
+  private visitsList: Visit[] = [];
+  private currentVisitId = 1;
+
+  async createVisit(insertVisit: InsertVisit): Promise<Visit> {
+    const visit: Visit = {
+      id: this.currentVisitId++,
+      visitorId: insertVisit.visitorId,
+      ipAddress: insertVisit.ipAddress ?? null,
+      userAgent: insertVisit.userAgent ?? null,
+      path: insertVisit.path ?? null,
+      country: insertVisit.country ?? null,
+      region: insertVisit.region ?? null,
+      city: insertVisit.city ?? null,
+      timestamp: new Date(),
+    };
+    this.visitsList.push(visit);
+    return visit;
+  }
+
+  async getAllVisits(): Promise<Visit[]> {
+    return this.visitsList.slice();
+  }
 }
 
 // Database Storage Implementation
@@ -578,7 +605,15 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(testResults.completedAt));
   }
 
+  // Visitor analytics
+  async createVisit(insertVisit: InsertVisit): Promise<Visit> {
+    const [visit] = await db.insert(visits).values(insertVisit).returning();
+    return visit;
+  }
 
+  async getAllVisits(): Promise<Visit[]> {
+    return await db.select().from(visits);
+  }
 }
 
 export const storage = new DatabaseStorage();

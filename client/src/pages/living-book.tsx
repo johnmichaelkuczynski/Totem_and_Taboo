@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { BookOpen, Edit3, FileText, User, LogOut, CreditCard } from "lucide-react";
+import { Link } from "wouter";
+import { BookOpen, Edit3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NavigationSidebar from "@/components/navigation-sidebar";
 import DocumentContent from "@/components/document-content";
@@ -17,17 +18,13 @@ import NarrationModal from "@/components/narration-modal";
 
 
 import ChunkingModal from "@/components/chunking-modal";
-import AuthModal from "@/components/auth-modal";
-import PaymentModal from "@/components/payment-modal";
 
 
 import { initializeMathRenderer } from "@/lib/math-renderer";
 import { bookContent, getFullDocumentContent } from "@shared/book-content";
-import { useAuth } from "@/hooks/use-auth";
 import type { AIModel } from "@shared/schema";
 
 export default function LivingBook() {
-  const { user, logout, isAuthenticated } = useAuth();
   const [selectedModel, setSelectedModel] = useState<AIModel>("openai");
   const [mathMode, setMathMode] = useState<boolean>(true);
 
@@ -54,9 +51,6 @@ export default function LivingBook() {
 
   const [chunkingModalOpen, setChunkingModalOpen] = useState(false);
   const [pendingChunkText, setPendingChunkText] = useState<string>("");
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalTab, setAuthModalTab] = useState<"login" | "register">("login");
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
 
 
 
@@ -200,12 +194,6 @@ export default function LivingBook() {
     setPendingChunkText("");
   };
 
-  const openAuthModal = (tab: "login" | "register") => {
-    setAuthModalTab(tab);
-    setAuthModalOpen(true);
-  };
-
-
 
 
 
@@ -229,12 +217,22 @@ export default function LivingBook() {
                 <h1 className="font-inter font-semibold text-sm sm:text-base text-foreground">
                   Totem and Taboo
                 </h1>
-                <a 
-                  href="mailto:zhi@zhicourses.org"
-                  className="text-xs text-blue-600 hover:text-blue-800 hover:underline hidden sm:block"
-                >
-                  Contact Us
-                </a>
+                <div className="hidden sm:flex items-center space-x-3">
+                  <a 
+                    href="mailto:zhi@zhisystems.org"
+                    className="text-xs text-blue-600 hover:text-blue-800 hover:underline"
+                    data-testid="link-contact-us"
+                  >
+                    Contact Us
+                  </a>
+                  <Link
+                    href="/administrative"
+                    className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                    data-testid="link-administrative"
+                  >
+                    Administrative
+                  </Link>
+                </div>
               </div>
             </div>
             <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4 overflow-x-auto">
@@ -275,60 +273,6 @@ export default function LivingBook() {
                 onModelChange={setSelectedModel} 
               />
 
-              {/* Authentication section - MOBILE RESPONSIVE */}
-              {isAuthenticated && user ? (
-                <div className="flex items-center space-x-1 sm:space-x-2 border-l pl-1 sm:pl-2 ml-1 sm:ml-2">
-                  <div className="text-xs sm:text-sm hidden md:block">
-                    <span className="font-medium">{user.username}</span>
-                    <div className="text-xs text-muted-foreground">
-                      {(user.credits || 0).toLocaleString()} credits
-                    </div>
-                  </div>
-                  <div className="text-xs block md:hidden">
-                    <span className="font-medium">{(user.credits || 0).toLocaleString()}</span>
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPaymentModalOpen(true)}
-                    className="flex items-center space-x-1"
-                  >
-                    <CreditCard className="h-4 w-4" />
-                    <span className="hidden sm:inline">Buy Credits</span>
-                    <span className="sm:hidden">Buy</span>
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={logout}
-                    className="flex items-center space-x-1"
-                  >
-                    <LogOut className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex items-center space-x-1 sm:space-x-2 border-l pl-1 sm:pl-2 ml-1 sm:ml-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openAuthModal("login")}
-                    className="flex items-center space-x-1"
-                  >
-                    <User className="h-4 w-4" />
-                    <span className="hidden sm:inline">Login</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => openAuthModal("register")}
-                    className="flex items-center space-x-1"
-                  >
-                    <User className="h-4 w-4" />
-                    <span className="hidden sm:inline">Register</span>
-                  </Button>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -439,19 +383,6 @@ export default function LivingBook() {
         onClose={handleChunkingModalClose}
         text={pendingChunkText}
         onChunkAction={handleChunkAction}
-      />
-
-      {/* Authentication Modal */}
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        defaultTab={authModalTab}
-      />
-
-      {/* Payment Modal */}
-      <PaymentModal
-        isOpen={paymentModalOpen}
-        onClose={() => setPaymentModalOpen(false)}
       />
 
     </div>

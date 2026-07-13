@@ -2,6 +2,22 @@ import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizz
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const visits = pgTable("visits", {
+  id: serial("id").primaryKey(),
+  visitorId: text("visitor_id").notNull(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  path: text("path"),
+  country: text("country"),
+  region: text("region"),
+  city: text("city"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+});
+
+export const insertVisitSchema = createInsertSchema(visits).omit({ id: true, timestamp: true });
+export type InsertVisit = z.infer<typeof insertVisitSchema>;
+export type Visit = typeof visits.$inferSelect;
+
 export const chatMessages = pgTable("chat_messages", {
   id: serial("id").primaryKey(),
   message: text("message").notNull(),

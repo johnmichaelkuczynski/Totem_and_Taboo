@@ -49,6 +49,147 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return await storage.getUserById(req.session.userId);
   };
 
+  // Visitor tracking endpoint
+  app.post("/api/visit", async (req, res) => {
+    try {
+      const { visitorId, path } = req.body || {};
+      const ipRaw = (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "";
+      const ip = ipRaw.split(",")[0].trim();
+      let country: string | null = null;
+      let region: string | null = null;
+      let city: string | null = null;
+      try {
+        const geoip = (await import("geoip-lite")).default;
+        const geo = geoip.lookup(ip);
+        if (geo) {
+          country = geo.country || null;
+          region = geo.region || null;
+          city = geo.city || null;
+        }
+      } catch (geoError) {
+        console.error("Geo lookup failed:", geoError);
+      }
+      await storage.createVisit({
+        visitorId: visitorId || ip || "unknown",
+        ipAddress: ip || null,
+        userAgent: (req.headers["user-agent"] as string) || null,
+        path: path || "/",
+        country,
+        region,
+        city,
+      });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Visit tracking error:", error);
+      res.json({ ok: false });
+    }
+  });
+
+  // Analytics endpoint (password protected)
+  app.post("/api/analytics", async (req, res) => {
+    try {
+      const { password } = req.body || {};
+      if (password !== "1234") {
+        return res.status(401).json({ error: "Invalid password" });
+      }
+
+      const allVisits = await storage.getAllVisits();
+      const now = Date.now();
+      const HOUR = 60 * 60 * 1000;
+      const DAY = 24 * HOUR;
+
+      const inWindow = (ms: number) =>
+        allVisits.filter(v => now - new Date(v.timestamp).getTime() <= ms);
+
+      const uniqueCount = (list: typeof allVisits) =>
+        new Set(list.map(v => v.visitorId)).size;
+
+      const last24h = inWindow(24 * HOUR);
+      const last7d = inWindow(7 * DAY);
+      const last30d = inWindow(30 * DAY);
+
+      // Hourly buckets for last 24 hours
+      const hourly: { label: string; visits: number }[] = [];
+      for (let i = 23; i >= 0; i--) {
+        const start = now - (i + 1) * HOUR;
+        const end = now - i * HOUR;
+        const count = allVisits.filter(v => {
+          const t = new Date(v.timestamp).getTime();
+          return t > start && t <= end;
+        }).length;
+        const d = new Date(end);
+        hourly.push({ label: `${d.getHours()}:00`, visits: count });
+      }
+
+      // Daily buckets for last 30 days
+      const daily: { label: string; visits: number }[] = [];
+      for (let i = 29; i >= 0; i--) {
+        const dayStart = new Date(now - i * DAY);
+        dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = new Date(dayStart.getTime() + DAY);
+        const count = allVisits.filter(v => {
+          const t = new Date(v.timestamp).getTime();
+          return t >= dayStart.getTime() && t < dayEnd.getTime();
+        }).length;
+        daily.push({
+          label: `${dayStart.getMonth() + 1}/${dayStart.getDate()}`,
+          visits: count,
+        });
+      }
+
+      // Geography breakdown
+      const countryMap = new Map<string, number>();
+      for (const v of allVisits) {
+        const key = v.country || "Unknown";
+        countryMap.set(key, (countryMap.get(key) || 0) + 1);
+      }
+      const countries = Array.from(countryMap.entries())
+        .map(([country, visits]) => ({ country, visits }))
+        .sort((a, b) => b.visits - a.visits);
+
+      const cityMap = new Map<string, number>();
+      for (const v of allVisits) {
+        if (!v.city) continue;
+        const key = `${v.city}${v.country ? ", " + v.country : ""}`;
+        cityMap.set(key, (cityMap.get(key) || 0) + 1);
+      }
+      const cities = Array.from(cityMap.entries())
+        .map(([city, visits]) => ({ city, visits }))
+        .sort((a, b) => b.visits - a.visits)
+        .slice(0, 20);
+
+      const recentVisits = allVisits
+        .slice()
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .slice(0, 50)
+        .map(v => ({
+          timestamp: v.timestamp,
+          country: v.country,
+          city: v.city,
+          path: v.path,
+        }));
+
+      res.json({
+        totalVisits: allVisits.length,
+        uniqueVisitors: uniqueCount(allVisits),
+        visits24h: last24h.length,
+        unique24h: uniqueCount(last24h),
+        visits7d: last7d.length,
+        unique7d: uniqueCount(last7d),
+        visits30d: last30d.length,
+        unique30d: uniqueCount(last30d),
+        hourly,
+        daily,
+        countries,
+        cities,
+        recentVisits,
+      });
+    } catch (error) {
+      console.error("Analytics error:", error);
+      res.status(500).json({ error: "Failed to load analytics" });
+    }
+  });
+
   // Test database connection endpoint
   app.get("/api/test-db", async (req, res) => {
     try {
@@ -305,7 +446,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Deduct 1 credit for full response (skip for admin)
         if (!isAdmin(user)) {
-          await storage.updateUserCredits(user!.id, user!.credits - 1);
+          /* credit deduction removed */
         }
       }
       
@@ -344,7 +485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Deduct 1 credit for full response (skip for admin)
         if (!isAdmin(user)) {
-          await storage.updateUserCredits(user!.id, user!.credits - 1);
+          /* credit deduction removed */
         }
       }
       
@@ -405,7 +546,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Deduct 1 credit for full response (skip for admin)
         if (!isAdmin(user)) {
-          await storage.updateUserCredits(user!.id, user!.credits - 1);
+          /* credit deduction removed */
         }
       }
       
@@ -506,7 +647,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isPreview = true;
       } else {
         // Deduct 1 credit for full response
-        await storage.updateUserCredits(user!.id, user!.credits - 1);
+        /* credit deduction removed */
       }
       
       res.json({ explanation, isPreview });
@@ -537,7 +678,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Deduct 1 credit for full response (skip for admin)
         if (!isAdmin(user)) {
-          await storage.updateUserCredits(user!.id, user!.credits - 1);
+          /* credit deduction removed */
         }
       }
       
@@ -569,7 +710,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Deduct 1 credit for full response (skip for admin)
         if (!isAdmin(user)) {
-          await storage.updateUserCredits(user!.id, user!.credits - 1);
+          /* credit deduction removed */
         }
       }
       
@@ -626,7 +767,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         studyGuide = fullStudyGuide.guideContent;
         // Deduct 1 credit for full response (skip for admin)
         if (!isAdmin(user)) {
-          await storage.updateUserCredits(user!.id, user!.credits - 1);
+          /* credit deduction removed */
         }
       }
       
@@ -685,7 +826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         studentTest = fullStudentTest.testContent;
         // Deduct 1 credit for full response (skip for admin)
         if (!isAdmin(user)) {
-          await storage.updateUserCredits(user!.id, user!.credits - 1);
+          /* credit deduction removed */
         }
       }
       
@@ -1253,19 +1394,10 @@ FEEDBACK: [explanation focusing on content accuracy]`;
     try {
       const user = await getCurrentUser(req);
       
-      if (!user) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       const { selectedText, voice } = req.body;
 
       if (!selectedText || !selectedText.trim()) {
         return res.status(400).json({ error: "Selected text is required" });
-      }
-
-      // Check if user has enough credits (unless admin)
-      if (!isAdmin(user) && !canAccessFeature(user)) {
-        return res.status(403).json({ error: "Insufficient credits for narration generation" });
       }
 
       // Generate TTS narration
@@ -1275,11 +1407,6 @@ FEEDBACK: [explanation focusing on content accuracy]`;
         text: selectedText,
         voice: voice || "alloy"
       });
-
-      // Deduct credits for non-admin users
-      if (!isAdmin(user)) {
-        await storage.updateUserCredits(user.id, user.credits - 3); // 3 credits for narration
-      }
 
       res.json({ audioUrl });
     } catch (error) {
