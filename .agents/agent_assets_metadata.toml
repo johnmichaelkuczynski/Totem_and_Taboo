@@ -1,0 +1,30 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "slXIuk8p2vJUMDU0V6jHA"
+uri = "file://attached_assets/generated_audio/zhi_ui_click.mp3"
+type = "audio"
+title = "soft interface click"
+description = "Generated sound effect: A single soft premium digital interface click, clean and subtle, no music, no ambience"
+
+[[outputs]]
+id = "UnmaeIxZYfPWlQlgoBvME"
+uri = "file://attached_assets/generated_audio/zhi_transition_whoosh.mp3"
+type = "audio"
+title = "subtle transition whoosh"
+description = "Generated sound effect: A restrained modern transition whoosh for a software product demo, clean and subtle, no music, no voices"
+
+[[outputs]]
+id = "crTicvVqe6BJNM0k0O3rT"
+uri = "file://attached_assets/generated_audio/zhi_living_book_promo_voiceover.mp3"
+type = "audio"
+title = "Zhi Living Book promo voiceover"
+description = "Text-to-speech audio: This is not just an e-book. This is a Living Book. Totem and Taboo transforms reading into active exploration. Select any passage and discuss it, chat with it, rewrite it, build…"
+
+[[outputs]]
+id = "E0LQlslhgyaO38bSsqmFe"
+uri = "file://attached_assets/generated_videos/zhi_living_book_promo_vertical_720p.mp4"
+type = "video"
+title = "ZHI Systems — Living Book Promotional Video"
+description = "53.8-second vertical promo featuring Totem and Taboo, natural male narration, captions, interface effects, and no background music."

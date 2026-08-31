@@ -1,0 +1,22 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,38,&H00FFFFFF,&H000000FF,&HCC071426,&HCC071426,0,0,0,0,100,100,0,0,3,2,0,2,54,54,72,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:04.00,Default,,0,0,0,,This is not just an e-book.
+Dialogue: 0,0:00:04.00,0:00:07.20,Default,,0,0,0,,This is a Living Book.
+Dialogue: 0,0:00:07.20,0:00:12.30,Default,,0,0,0,,Totem and Taboo transforms reading\Ninto active exploration.
+Dialogue: 0,0:00:12.30,0:00:18.90,Default,,0,0,0,,Select any passage and discuss it,\Nchat with it, or rewrite it.
+Dialogue: 0,0:00:18.90,0:00:27.00,Default,,0,0,0,,Build a study guide. Test your knowledge.\NGenerate a podcast. Hear narration.\NHighlight key ideas.
+Dialogue: 0,0:00:27.00,0:00:33.40,Default,,0,0,0,,One book becomes a tutor, a study partner,\Nan audio experience, and a research workspace.
+Dialogue: 0,0:00:33.40,0:00:38.70,Default,,0,0,0,,Zhi Systems can create Living Books\Nfor your content — and much more.
+Dialogue: 0,0:00:38.70,0:00:47.40,Default,,0,0,0,,Educational tools. Business platforms.\NDashboards. Automated workflows.\NOriginal apps.
+Dialogue: 0,0:00:47.40,0:00:51.20,Default,,0,0,0,,If you can imagine it,\NZhi can build it.
+Dialogue: 0,0:00:51.20,0:00:53.76,Default,,0,0,0,,Living Books. Limitless applications.
