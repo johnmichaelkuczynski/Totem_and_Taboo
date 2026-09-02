@@ -7,6 +7,7 @@ uri = "file://attached_assets/generated_audio/zhi_ui_click.mp3"
 type = "audio"
 title = "soft interface click"
 description = "Generated sound effect: A single soft premium digital interface click, clean and subtle, no music, no ambience"
+logical_id = "7d9d2beb-d7c8-4bef-b6e4-3d9c7e678973"
 
 [[outputs]]
 id = "UnmaeIxZYfPWlQlgoBvME"
@@ -14,6 +15,7 @@ uri = "file://attached_assets/generated_audio/zhi_transition_whoosh.mp3"
 type = "audio"
 title = "subtle transition whoosh"
 description = "Generated sound effect: A restrained modern transition whoosh for a software product demo, clean and subtle, no music, no voices"
+logical_id = "f501ada1-3f0d-408a-a777-85bb30835333"
 
 [[outputs]]
 id = "crTicvVqe6BJNM0k0O3rT"
@@ -21,6 +23,7 @@ uri = "file://attached_assets/generated_audio/zhi_living_book_promo_voiceover.mp
 type = "audio"
 title = "Zhi Living Book promo voiceover"
 description = "Text-to-speech audio: This is not just an e-book. This is a Living Book. Totem and Taboo transforms reading into active exploration. Select any passage and discuss it, chat with it, rewrite it, build…"
+logical_id = "6d126142-7428-43ff-9e76-20a9d7700fac"
 
 [[outputs]]
 id = "E0LQlslhgyaO38bSsqmFe"
@@ -28,3 +31,26 @@ uri = "file://attached_assets/generated_videos/zhi_living_book_promo_vertical_72
 type = "video"
 title = "ZHI Systems — Living Book Promotional Video"
 description = "53.8-second vertical promo featuring Totem and Taboo, natural male narration, captions, interface effects, and no background music."
+logical_id = "738854e7-3315-4822-afe0-b56fca18bd38"
+
+[[outputs]]
+id = "yAJrj2ZchERfMSJWi2BvG"
+uri = "file://attached_assets/generated_audio/zhi_living_book_promo_corrected_voiceover.mp3"
+type = "audio"
+title = "corrected Zhi Living Book promo"
+description = "Text-to-speech audio: At Zhi Systems, we create Living Books. These are digital versions of books that you can interact with. Ask questions. Discuss difficult passages. Generate podcasts and narratio…"
+logical_id = "e6e8606a-cb3e-4610-a0bc-ec3eb638ed40"
+
+[[outputs]]
+id = "XkbrgmoG2_RcIWHvWcmCx"
+uri = "file://attached_assets/generated_videos/zhi_living_book_promo_corrected_vertical_720p.mp4"
+type = "video"
+title = "ZHI Systems — Living Books Promo (Corrected)"
+description = "Corrected 63.8-second vertical promo: ZHI Systems creates Living Books; Totem and Taboo by Sigmund Freud is shown as an interactive example. Natural male narration, captions, subtle interface sounds, and no music."
+logical_id = "92a8d2cb-74db-4d0c-87ec-010748eb953f"
+content_hash = "sha256:fb3ad082e6b11eadd6925c8c2387de104278962d7950f920602d7fffc16fa44e"
+size = 4113390
+mtime_ms = 1788371580996
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:013a4280-b606-482b-a4ff-27c0a22b41f9/92a8d2cb-74db-4d0c-87ec-010748eb953f/f36373b0-4596-4192-a96b-d75a99d71b38"
+storage_version_token = "1788371604542080"
+content_type = "video/mp4"

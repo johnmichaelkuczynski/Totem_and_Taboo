@@ -1,0 +1,23 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,37,&H00FFFFFF,&H000000FF,&HCC071426,&HCC071426,0,0,0,0,100,100,0,0,3,2,0,2,52,52,70,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:04.30,Default,,0,0,0,,At Zhi Systems, we create Living Books.
+Dialogue: 0,0:00:04.30,0:00:09.30,Default,,0,0,0,,Digital versions of books\Nthat you can interact with.
+Dialogue: 0,0:00:09.30,0:00:14.60,Default,,0,0,0,,Ask questions. Discuss difficult passages.\NGenerate podcasts and narration.
+Dialogue: 0,0:00:14.60,0:00:21.30,Default,,0,0,0,,Create study guides. Test your understanding.\NHighlight ideas. Rewrite the text clearly.
+Dialogue: 0,0:00:21.30,0:00:26.70,Default,,0,0,0,,Consider Totem and Taboo\Nby Sigmund Freud.
+Dialogue: 0,0:00:26.70,0:00:32.90,Default,,0,0,0,,Don't understand a passage? That's okay.\NSelect it and talk with the author.
+Dialogue: 0,0:00:32.90,0:00:38.20,Default,,0,0,0,,Ask Freud your questions and receive answers\Ngrounded in the book.
+Dialogue: 0,0:00:38.20,0:00:46.70,Default,,0,0,0,,Generate a study guide. Listen to a podcast.\NRewrite a difficult section\Nso it is easier to understand.
+Dialogue: 0,0:00:46.70,0:00:51.50,Default,,0,0,0,,Totem and Taboo is one example\Nof what a Living Book can be.
+Dialogue: 0,0:00:51.50,0:00:59.90,Default,,0,0,0,,At Zhi Systems, we will take any book you want\Nand turn it into a Living Book.
+Dialogue: 0,0:00:59.90,0:01:03.84,Default,,0,0,0,,An interactive experience for learning,\Nexploration, and understanding.
