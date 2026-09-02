@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Download ZHI Systems Living Books Video</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        color: #fff;
+        background: #071426;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      main {
+        width: min(100%, 560px);
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: clamp(30px, 7vw, 48px);
+      }
+      p {
+        margin: 0 0 26px;
+        color: #b8c7d9;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      video {
+        display: block;
+        width: min(100%, 320px);
+        max-height: 56vh;
+        margin: 0 auto 26px;
+        border: 2px solid #32d3e6;
+        border-radius: 14px;
+        background: #000;
+      }
+      a {
+        display: block;
+        width: 100%;
+        padding: 20px 24px;
+        border-radius: 12px;
+        color: #071426;
+        background: #32d3e6;
+        font-size: 22px;
+        font-weight: 800;
+        text-decoration: none;
+        box-shadow: 0 10px 30px rgba(50, 211, 230, 0.25);
+      }
+      a:hover { background: #71e6f2; }
+      small {
+        display: block;
+        margin-top: 14px;
+        color: #8294aa;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Your video is ready</h1>
+      <p>Preview it below, then use the button to save the MP4 directly to your device.</p>
+      <video controls playsinline preload="metadata">
+        <source src="/downloads/zhi-living-books-promo.mp4" type="video/mp4" />
+      </video>
+      <a href="/downloads/zhi-living-books-promo.mp4" download="ZHI-Systems-Living-Books-Promo.mp4">
+        DOWNLOAD VIDEO
+      </a>
+      <small>MP4 · Vertical 9:16 · 720 × 1280</small>
+    </main>
+  </body>
+</html>
