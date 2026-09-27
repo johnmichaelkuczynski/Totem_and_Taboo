@@ -26,7 +26,6 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getUserById(id: number): Promise<User | null>;
   getUserByUsername(username: string): Promise<User | null>;
-  updateUserCredits(userId: number, credits: number): Promise<User | null>;
   updateUserLastLogin(userId: number): Promise<void>;
   deleteUser(userId: number): Promise<void>;
   resetUserPassword(username: string, passwordHash: string): Promise<User | null>;
@@ -235,12 +234,11 @@ export class MemStorage implements IStorage {
   // User management methods
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentUserId++;
-    // Give admin unlimited credits
-    const credits = insertUser.username === 'jmkuczynski' ? 999999999 : insertUser.credits;
     const user: User = {
       ...insertUser,
       id,
-      credits,
+      email: insertUser.email ?? null,
+      credits: insertUser.credits ?? 0,
       createdAt: new Date(),
       lastLogin: null,
     };
@@ -255,17 +253,6 @@ export class MemStorage implements IStorage {
 
   async getUserByUsername(username: string): Promise<User | null> {
     return this.usersByUsername.get(username) || null;
-  }
-
-  async updateUserCredits(userId: number, credits: number): Promise<User | null> {
-    const user = this.users.get(userId);
-    if (user) {
-      const updatedUser = { ...user, credits };
-      this.users.set(userId, updatedUser);
-      this.usersByUsername.set(user.username, updatedUser);
-      return updatedUser;
-    }
-    return null;
   }
 
   async updateUserLastLogin(userId: number): Promise<void> {
@@ -288,7 +275,7 @@ export class MemStorage implements IStorage {
   async resetUserPassword(username: string, passwordHash: string): Promise<User | null> {
     const user = this.usersByUsername.get(username);
     if (user) {
-      const updatedUser = { ...user, passwordHash, credits: 999999999 };
+      const updatedUser = { ...user, passwordHash };
       this.users.set(user.id, updatedUser);
       this.usersByUsername.set(username, updatedUser);
       return updatedUser;
@@ -497,14 +484,9 @@ export class DatabaseStorage implements IStorage {
     return studentTest || null;
   }
 
-  // User management methods with admin support
+  // User management methods
   async createUser(insertUser: InsertUser): Promise<User> {
-    // Give admin unlimited credits
-    const credits = insertUser.username === 'jmkuczynski' ? 999999999 : (insertUser.credits || 0);
-    const [user] = await db.insert(users).values({
-      ...insertUser,
-      credits
-    }).returning();
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
@@ -515,14 +497,6 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByUsername(username: string): Promise<User | null> {
     const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user || null;
-  }
-
-  async updateUserCredits(userId: number, credits: number): Promise<User | null> {
-    const [user] = await db.update(users)
-      .set({ credits })
-      .where(eq(users.id, userId))
-      .returning();
     return user || null;
   }
 
@@ -538,7 +512,7 @@ export class DatabaseStorage implements IStorage {
 
   async resetUserPassword(username: string, passwordHash: string): Promise<User | null> {
     const [user] = await db.update(users)
-      .set({ passwordHash, credits: 999999999 })
+      .set({ passwordHash })
       .where(eq(users.username, username))
       .returning();
     return user || null;

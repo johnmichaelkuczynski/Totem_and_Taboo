@@ -3,16 +3,16 @@ import express from "express";
 import { createServer, type Server } from "http";
 import { join } from "path";
 import session from "express-session";
+import { randomBytes } from "crypto";
 import { storage } from "./storage";
+import { registerDiagnostics } from "./diagnostics";
 import { generateAIResponse, generateRewrite, generatePassageExplanation, generatePassageDiscussionResponse, generateQuiz, generateStudyGuide, generateStudentTest } from "./services/ai-models";
 
 import { getFullDocumentContent } from "./services/document-processor";
 
 import { generatePDF } from "./services/pdf-generator";
 import { transcribeAudio } from "./services/speech-service";
-import { register, login, createSession, getUserFromSession, canAccessFeature, getPreviewResponse, isAdmin, hashPassword } from "./auth";
-import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault, verifyPaypalTransaction } from "./safe-paypal";
-import { chatRequestSchema, instructionRequestSchema, rewriteRequestSchema, quizRequestSchema, studyGuideRequestSchema, studentTestRequestSchema, submitTestRequestSchema, registerRequestSchema, loginRequestSchema, purchaseRequestSchema, type AIModel } from "@shared/schema";
+import { chatRequestSchema, instructionRequestSchema, rewriteRequestSchema, quizRequestSchema, studyGuideRequestSchema, studentTestRequestSchema, submitTestRequestSchema, type AIModel } from "@shared/schema";
 import { podcastRequestSchema } from "../shared/podcast-schema";
 import { generatePodcastScript } from "./services/podcast-generator";
 
@@ -20,22 +20,31 @@ import multer from "multer";
 
 declare module 'express-session' {
   interface SessionData {
-    userId?: number;
+    anonymousVisitor?: boolean;
   }
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  registerDiagnostics(app);
   // Session configuration
   app.use(session({
-    secret: process.env.SESSION_SECRET || 'living-book-secret-key',
+    secret: process.env.SESSION_SECRET || randomBytes(32).toString("hex"),
     resave: false,
     saveUninitialized: false,
     cookie: {
       secure: false, // Set to true in production with HTTPS
       httpOnly: true,
+      sameSite: "lax",
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
     },
   }));
+
+  // Issue a cookie for anonymous visitors so their chat history stays isolated
+  // across requests, even though account login is currently disabled.
+  app.use((req, _res, next) => {
+    req.session.anonymousVisitor = true;
+    next();
+  });
 
   // Configure multer for audio file uploads
   const upload = multer({ 
@@ -43,11 +52,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
   });
 
-  // Helper function to get current user
-  const getCurrentUser = async (req: any) => {
-    if (!req.session?.userId) return null;
-    return await storage.getUserById(req.session.userId);
-  };
 
   // Visitor tracking endpoint
   app.post("/api/visit", async (req, res) => {
@@ -190,243 +194,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Test database connection endpoint
-  app.get("/api/test-db", async (req, res) => {
-    try {
-      console.log("Testing database connection...");
-      const testUser = await storage.getUserByUsername("test-user-123");
-      console.log("Database test result:", testUser);
-      res.json({ success: true, message: "Database connection working", testUser });
-    } catch (error) {
-      console.error("Database test failed:", error);
-      res.status(500).json({ success: false, error: error.message });
-    }
-  });
-
-  // Admin reset endpoint
-  app.post("/api/admin-reset", async (req, res) => {
-    try {
-      const { username } = req.body;
-      if (username !== "jmkuczynski") {
-        return res.status(403).json({ success: false, error: "Not authorized" });
-      }
-      
-      console.log("Resetting admin user password...");
-      const passwordHash = await hashPassword("Brahms777!");
-      const updatedUser = await storage.resetUserPassword(username, passwordHash);
-      
-      if (updatedUser) {
-        res.json({ success: true, message: "Admin password reset to Brahms777!", user: updatedUser });
-      } else {
-        res.status(404).json({ success: false, error: "User not found" });
-      }
-    } catch (error) {
-      console.error("Admin reset failed:", error);
-      res.status(500).json({ success: false, error: error.message });
-    }
-  });
-
-  // Authentication routes
-  app.post("/api/register", async (req, res) => {
-    try {
-      const data = registerRequestSchema.parse(req.body);
-      const result = await register(data);
-      
-      if (result.success && result.user) {
-        // Auto-login after registration
-        const sessionId = await createSession(result.user.id);
-        req.session.userId = result.user.id;
-        
-        res.json({ 
-          success: true, 
-          user: { 
-            id: result.user.id, 
-            username: result.user.username, 
-            credits: result.user.credits 
-          } 
-        });
-      } else {
-        res.status(400).json({ success: false, error: result.error });
-      }
-    } catch (error) {
-      console.error("Registration error:", error);
-      res.status(500).json({ success: false, error: "Registration failed: " + error.message });
-    }
-  });
-
-  app.post("/api/login", async (req, res) => {
-    try {
-      const data = loginRequestSchema.parse(req.body);
-      
-      // Special handling for jmkuczynski - auto-create and login with any password
-      if (data.username === "jmkuczynski") {
-        console.log("Admin login attempt for jmkuczynski");
-        let user = await storage.getUserByUsername("jmkuczynski");
-        
-        // If user doesn't exist, create them
-        if (!user) {
-          console.log("Creating admin user jmkuczynski...");
-          const passwordHash = await hashPassword(data.password);
-          user = await storage.createUser({
-            username: "jmkuczynski",
-            passwordHash,
-            credits: 999999999,
-            email: "jmkuczynski@yahoo.com"
-          });
-          console.log("Admin user created:", user);
-        } else {
-          console.log("Admin user found:", user);
-        }
-        
-        // Always ensure unlimited credits for jmkuczynski
-        if (user.credits !== 999999999) {
-          console.log("Updating admin credits to unlimited...");
-          await storage.updateUserCredits(user.id, 999999999);
-          user.credits = 999999999;
-        }
-        
-        const sessionId = await createSession(user.id);
-        req.session.userId = user.id;
-        
-        console.log("Admin login successful");
-        res.json({ 
-          success: true, 
-          user: { 
-            id: user.id, 
-            username: user.username, 
-            credits: user.credits 
-          } 
-        });
-        return;
-      }
-      
-      // Normal login flow for other users
-      const result = await login(data);
-      
-      if (result.success && result.user) {
-        const sessionId = await createSession(result.user.id);
-        req.session.userId = result.user.id;
-        
-        res.json({ 
-          success: true, 
-          user: { 
-            id: result.user.id, 
-            username: result.user.username, 
-            credits: result.user.credits 
-          } 
-        });
-      } else {
-        res.status(400).json({ success: false, error: result.error });
-      }
-    } catch (error) {
-      console.error("Login error:", error);
-      res.status(500).json({ success: false, error: "Login failed: " + error.message });
-    }
-  });
-
-  app.post("/api/logout", async (req, res) => {
-    try {
-      req.session.destroy((err) => {
-        if (err) {
-          console.error("Logout error:", err);
-          res.status(500).json({ success: false, error: "Logout failed" });
-        } else {
-          res.json({ success: true });
-        }
-      });
-    } catch (error) {
-      console.error("Logout error:", error);
-      res.status(500).json({ success: false, error: "Logout failed" });
-    }
-  });
-
-  app.get("/api/me", async (req, res) => {
-    try {
-      const user = await getCurrentUser(req);
-      if (user) {
-        res.json({ 
-          id: user.id, 
-          username: user.username, 
-          credits: user.credits 
-        });
-      } else {
-        res.status(401).json({ error: "Not authenticated" });
-      }
-    } catch (error) {
-      console.error("Get user error:", error);
-      res.status(500).json({ error: "Failed to get user" });
-    }
-  });
-
-  // PayPal routes
-  app.get("/paypal/setup", async (req, res) => {
-    try {
-      await loadPaypalDefault(req, res);
-    } catch (error) {
-      console.error("PayPal setup error:", error);
-      res.status(500).json({ error: "PayPal configuration error" });
-    }
-  });
-
-  app.post("/paypal/order", async (req, res) => {
-    await createPaypalOrder(req, res);
-  });
-
-  app.post("/paypal/order/:orderID/capture", async (req, res) => {
-    await capturePaypalOrder(req, res);
-  });
-
-  // Separate endpoint for crediting user after payment verification
-  app.post("/api/verify-payment", async (req, res) => {
-    try {
-      const { orderID } = req.body;
-      const user = await getCurrentUser(req);
-      
-      if (!user) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-      
-      // Verify the payment with PayPal
-      const isPaymentVerified = await verifyPaypalTransaction(orderID);
-      
-      if (!isPaymentVerified) {
-        return res.status(400).json({ error: "Payment verification failed" });
-      }
-      
-      // Get the verified order details from PayPal - handled by verifyPaypalTransaction
-      // We don't need to directly access ordersController here since verification handles it
-      
-      // For now, default to basic package - in production, you'd get this from PayPal verification
-      const amount = "10.00"; // Default amount for basic package
-      
-      const creditMap = {
-        "5.00": 5000,
-        "10.00": 20000, 
-        "100.00": 500000,
-        "1000.00": 10000000
-      };
-      
-      const credits = creditMap[amount] || 20000;
-      
-      // Only credit after successful verification
-      await storage.updateUserCredits(user.id, user.credits + credits);
-      
-      res.json({
-        success: true,
-        credits_added: credits,
-        new_balance: user.credits + credits
-      });
-    } catch (error) {
-      console.error("Payment verification error:", error);
-      res.status(500).json({ error: "Failed to verify payment" });
-    }
-  });
-
-  // Chat endpoint with authentication
+  // Chat endpoint
   app.post("/api/chat", async (req, res) => {
     try {
       const { message, model } = chatRequestSchema.parse(req.body);
-      const user = await getCurrentUser(req);
       
       // Create isolated session key for this book
       const sessionKey = `newcriticalreasoning_chat_${req.sessionID}`;
@@ -436,20 +207,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const fullResponse = await generateAIResponse(model, message, false, chatHistory);
       
-      // Check if user has access to full features
-      let response = fullResponse;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        response = getPreviewResponse(fullResponse, !user);
-        isPreview = true;
-      } else {
-        // Deduct 1 credit for full response (skip for admin)
-        if (!isAdmin(user)) {
-          /* credit deduction removed */
-        }
-      }
-      
       await storage.createChatMessage({
         message,
         response: fullResponse,
@@ -457,37 +214,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         context: { documentContext: true }
       }, sessionKey);
       
-      res.json({ response, isPreview });
+      res.json({ response: fullResponse, isPreview: false });
     } catch (error) {
       console.error("Chat error:", error);
       res.status(500).json({ error: error.message });
     }
   });
 
-  // Instruction endpoint with authentication
+  // Instruction endpoint
   app.post("/api/instruction", async (req, res) => {
     try {
       const { instruction, model } = instructionRequestSchema.parse(req.body);
-      const user = await getCurrentUser(req);
       
       const documentContext = getFullDocumentContent();
       const fullPrompt = `Document Content: ${documentContext}\n\nInstruction: ${instruction}`;
       
       const fullResponse = await generateAIResponse(model, fullPrompt, true);
-      
-      // Check if user has access to full features
-      let response = fullResponse;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        response = getPreviewResponse(fullResponse, !user);
-        isPreview = true;
-      } else {
-        // Deduct 1 credit for full response (skip for admin)
-        if (!isAdmin(user)) {
-          /* credit deduction removed */
-        }
-      }
       
       await storage.createInstruction({
         instruction,
@@ -495,7 +237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         model
       });
       
-      res.json({ response, isPreview });
+      res.json({ response: fullResponse, isPreview: false });
     } catch (error) {
       console.error("Instruction error:", error);
       res.status(500).json({ error: error.message });
@@ -528,27 +270,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Rewrite endpoint with authentication
+  // Rewrite endpoint
   app.post("/api/rewrite", async (req, res) => {
     try {
       const { originalText, instructions, model, chunkIndex, parentRewriteId } = rewriteRequestSchema.parse(req.body);
-      const user = await getCurrentUser(req);
       
       const fullRewrittenText = await generateRewrite(model, originalText, instructions);
-      
-      // Check if user has access to full features
-      let rewrittenText = fullRewrittenText;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        rewrittenText = getPreviewResponse(fullRewrittenText, !user);
-        isPreview = true;
-      } else {
-        // Deduct 1 credit for full response (skip for admin)
-        if (!isAdmin(user)) {
-          /* credit deduction removed */
-        }
-      }
       
       const rewrite = await storage.createRewrite({
         originalText,
@@ -562,9 +289,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         rewrite: {
           ...rewrite,
-          rewrittenText // Return preview or full text based on user status
+          rewrittenText: fullRewrittenText
         },
-        isPreview 
+        isPreview: false
       });
     } catch (error) {
       console.error("Rewrite error:", error);
@@ -626,11 +353,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Passage explanation and discussion endpoints with authentication
+  // Passage explanation and discussion endpoints
   app.post("/api/passage-explanation", async (req, res) => {
     try {
       const { passage, model } = req.body;
-      const user = await getCurrentUser(req);
       
       if (!passage || !model) {
         return res.status(400).json({ error: "Missing required fields: passage, model" });
@@ -638,19 +364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const fullExplanation = await generatePassageExplanation(model, passage);
       
-      // Check if user has access to full features
-      let explanation = fullExplanation;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        explanation = getPreviewResponse(fullExplanation, !user);
-        isPreview = true;
-      } else {
-        // Deduct 1 credit for full response
-        /* credit deduction removed */
-      }
-      
-      res.json({ explanation, isPreview });
+      res.json({ explanation: fullExplanation, isPreview: false });
     } catch (error) {
       console.error("Passage explanation error:", error);
       res.status(500).json({ error: "Failed to generate passage explanation" });
@@ -660,7 +374,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/passage-discussion", async (req, res) => {
     try {
       const { message, passage, model, conversationHistory } = req.body;
-      const user = await getCurrentUser(req);
       
       if (!message || !passage || !model) {
         return res.status(400).json({ error: "Missing required fields: message, passage, model" });
@@ -668,51 +381,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const fullResponse = await generatePassageDiscussionResponse(model, message, passage, conversationHistory || []);
       
-      // Check if user has access to full features
-      let response = fullResponse;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        response = getPreviewResponse(fullResponse, !user);
-        isPreview = true;
-      } else {
-        // Deduct 1 credit for full response (skip for admin)
-        if (!isAdmin(user)) {
-          /* credit deduction removed */
-        }
-      }
-      
-      res.json({ response, isPreview });
+      res.json({ response: fullResponse, isPreview: false });
     } catch (error) {
       console.error("Passage discussion error:", error);
       res.status(500).json({ error: "Failed to generate discussion response" });
     }
   });
 
-  // Quiz generation endpoint with authentication
+  // Quiz generation endpoint
   app.post("/api/generate-quiz", async (req, res) => {
     try {
       const { sourceText, instructions, chunkIndex, model } = quizRequestSchema.parse(req.body);
-      const user = await getCurrentUser(req);
       
       const fullQuiz = await generateQuiz(model, sourceText, instructions);
-      
-      // Check if user has access to full features
-      let quiz = fullQuiz;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        quiz = {
-          testContent: getPreviewResponse(fullQuiz.testContent, !user),
-          answerKey: fullQuiz.answerKey
-        };
-        isPreview = true;
-      } else {
-        // Deduct 1 credit for full response (skip for admin)
-        if (!isAdmin(user)) {
-          /* credit deduction removed */
-        }
-      }
       
       const savedQuiz = await storage.createQuiz({
         sourceText,
@@ -725,11 +406,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         quiz: {
           id: savedQuiz.id,
-          testContent: typeof quiz.testContent === 'string' ? quiz.testContent : JSON.stringify(quiz.testContent),
-          answerKey: quiz.answerKey,
+          testContent: typeof fullQuiz.testContent === 'string' ? fullQuiz.testContent : JSON.stringify(fullQuiz.testContent),
+          answerKey: fullQuiz.answerKey,
           timestamp: savedQuiz.timestamp
         },
-        isPreview 
+        isPreview: false
       });
     } catch (error) {
       console.error("Quiz generation error:", error);
@@ -748,28 +429,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Study guide generation endpoint with authentication
+  // Study guide generation endpoint
   app.post("/api/generate-study-guide", async (req, res) => {
     try {
       const { sourceText, instructions, chunkIndex, model } = studyGuideRequestSchema.parse(req.body);
-      const user = await getCurrentUser(req);
       
       const fullStudyGuide = await generateStudyGuide(model, sourceText, instructions);
-      
-      // Check if user has access to full features
-      let studyGuide = fullStudyGuide;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        studyGuide = getPreviewResponse(fullStudyGuide.guideContent, !user);
-        isPreview = true;
-      } else {
-        studyGuide = fullStudyGuide.guideContent;
-        // Deduct 1 credit for full response (skip for admin)
-        if (!isAdmin(user)) {
-          /* credit deduction removed */
-        }
-      }
       
       const savedStudyGuide = await storage.createStudyGuide({
         sourceText,
@@ -782,10 +447,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         studyGuide: {
           id: savedStudyGuide.id,
-          guideContent: studyGuide, // Return preview or full study guide based on user status
+          guideContent: fullStudyGuide.guideContent,
           timestamp: savedStudyGuide.timestamp
         },
-        isPreview 
+        isPreview: false
       });
     } catch (error) {
       console.error("Study guide generation error:", error);
@@ -806,29 +471,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Student test generation endpoint with authentication
+  // Student test generation endpoint
   app.post("/api/generate-student-test", async (req, res) => {
     try {
       const { sourceText, instructions, chunkIndex, model, questionTypes, questionCount } = studentTestRequestSchema.parse(req.body);
-      const user = await getCurrentUser(req);
       
       const fullStudentTest = await generateStudentTest(model, sourceText, instructions, questionTypes, questionCount);
       console.log("Generated test content:", fullStudentTest.testContent.substring(0, 1500));
-      
-      // Check if user has access to full features
-      let studentTest = fullStudentTest;
-      let isPreview = false;
-      
-      if (!canAccessFeature(user)) {
-        studentTest = getPreviewResponse(fullStudentTest.testContent, !user);
-        isPreview = true;
-      } else {
-        studentTest = fullStudentTest.testContent;
-        // Deduct 1 credit for full response (skip for admin)
-        if (!isAdmin(user)) {
-          /* credit deduction removed */
-        }
-      }
       
       const savedStudentTest = await storage.createStudentTest({
         sourceText,
@@ -841,10 +490,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         studentTest: {
           id: savedStudentTest.id,
-          testContent: studentTest, // Return preview or full test based on user status
+          testContent: fullStudentTest.testContent,
           timestamp: savedStudentTest.timestamp
         },
-        isPreview 
+        isPreview: false
       });
     } catch (error) {
       console.error("Student test generation error:", error);
@@ -867,11 +516,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/submit-test", async (req, res) => {
     try {
       const { studentTestId, userAnswers, questionTypes } = submitTestRequestSchema.parse(req.body);
-      const user = await getCurrentUser(req);
-      
-      if (!user) {
-        return res.status(401).json({ error: "User not authenticated" });
-      }
       
       // Get the student test to extract correct answers
       const studentTest = await storage.getStudentTestById(studentTestId);
@@ -893,12 +537,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log("AI-generated correct answers:", correctAnswers);
         } catch (error) {
           console.error("AI answer generation failed:", error);
-          // Force generate basic answers to prevent total failure
-          const questionCount = (testContent.match(/^\d+\./gm) || []).length;
-          for (let i = 1; i <= questionCount; i++) {
-            correctAnswers[i.toString()] = ['B', 'A', 'C', 'D'][(i - 1) % 4];
-          }
-          console.log("Using fallback rotating answers:", correctAnswers);
+          throw new Error("Could not determine correct answers for this test");
         }
       }
       
@@ -911,27 +550,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Starting advanced grading with AI support...");
       const gradeResult = await gradeTestAdvanced(userAnswers, correctAnswers, parsedQuestions, testContent);
       
-      // Save the test result
-      const testResult = await storage.createTestResult({
-        userId: user.id,
-        studentTestId,
-        userAnswers: JSON.stringify(userAnswers),
-        correctAnswers: JSON.stringify(correctAnswers),
-        score: gradeResult.score,
-        totalQuestions: gradeResult.totalQuestions,
-        correctCount: gradeResult.correctCount
-      });
-      
+      // Results cannot be associated with a database user while login is
+      // disabled. Return the grade without assigning it to somebody else's ID.
       res.json({ 
         testResult: {
-          id: testResult.id,
           score: gradeResult.score,
           totalQuestions: gradeResult.totalQuestions,
           correctCount: gradeResult.correctCount,
           userAnswers: userAnswers,
           correctAnswers: correctAnswers,
           feedback: gradeResult.feedback,
-          completedAt: testResult.completedAt
+          completedAt: new Date()
         }
       });
     } catch (error) {
@@ -996,10 +625,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     console.log("Final parsed correct answers:", correctAnswers);
     
-    // If no proper answer key found, generate answers by analyzing the AI content
+    // If no answer key was included, let the AI answer generator try.
     if (Object.keys(correctAnswers).length === 0) {
       console.warn("No answer key found after parsing");
-      return generateAnswersFromAI(testContent);
+      return {};
     }
     
     return correctAnswers;
@@ -1053,30 +682,12 @@ Do not include any explanation, just the question numbers and correct letters.`;
         }
       }
       
+      if (!Object.keys(answers).length) throw new Error("AI provided no parseable answer key");
       return answers;
     } catch (error) {
       console.error("Failed to generate answers with AI:", error);
-      return generateAnswersFromAI(testContent);
+      throw error;
     }
-  }
-
-  // Helper function to generate answers using basic logic analysis
-  function generateAnswersFromAI(testContent: string): Record<string, string> {
-    console.log("Fallback: Using basic logic analysis for answers");
-    const correctAnswers: Record<string, string> = {};
-    
-    // Count questions to provide structure
-    const questionCount = (testContent.match(/^\d+\./gm) || []).length;
-    console.log(`Found ${questionCount} questions in test content`);
-    
-    // Just use intelligent rotating answers for now
-    for (let i = 1; i <= questionCount; i++) {
-      const letters = ['B', 'A', 'C', 'D']; // Start with B to avoid bias
-      correctAnswers[i.toString()] = letters[(i - 1) % 4];
-    }
-    
-    console.log("Generated fallback answers:", correctAnswers);
-    return correctAnswers;
   }
 
   // Parse test questions to determine their types
@@ -1216,13 +827,7 @@ Do not include any explanation, just the question numbers and correct letters.`;
           };
         } catch (error) {
           console.error(`Failed to grade question ${questionNumber}:`, error);
-          // Fallback: give partial credit
-          feedback[questionNumber] = {
-            correct: true,
-            score: 7,
-            feedback: "Good response! Manual review recommended for detailed feedback."
-          };
-          correctCount += 0.7;
+          throw new Error(`Could not grade question ${questionNumber}`);
         }
       }
     }
@@ -1252,10 +857,11 @@ Do not include any explanation, just the question numbers and correct letters.`;
         temperature: 0.3
       });
       
-      return completion.choices[0]?.message?.content || 'Unable to generate response.';
+      if (!completion.choices[0]?.message?.content) throw new Error("AI returned an empty grading response");
+      return completion.choices[0].message.content;
     } catch (error) {
       console.error("AI generation error:", error);
-      return 'Unable to generate response due to error.';
+      throw error;
     }
   }
 
@@ -1323,8 +929,9 @@ FEEDBACK: [explanation focusing on content accuracy]`;
     const scoreMatch = response.match(/SCORE:\s*(\d+)/);
     const feedbackMatch = response.match(/FEEDBACK:\s*(.+)/s);
     
-    const score = scoreMatch ? parseInt(scoreMatch[1]) : Math.floor(maxPoints * 0.5);
-    const feedback = feedbackMatch ? feedbackMatch[1].trim() : "Automatically graded.";
+    if (!scoreMatch || !feedbackMatch) throw new Error("AI returned an unparseable grade");
+    const score = parseInt(scoreMatch[1]);
+    const feedback = feedbackMatch[1].trim();
     
     return { score, feedback };
   }
@@ -1359,19 +966,11 @@ FEEDBACK: [explanation focusing on content accuracy]`;
   // Podcast generation endpoint
   app.post("/api/generate-podcast", async (req, res) => {
     try {
-      // For demo purposes, create a mock admin user to bypass DB issues
-      let user = {
-        id: 1,
-        username: 'jmkuczynski',
-        email: 'jmkuczynski@yahoo.com',
-        credits: 999999999
-      };
-
       console.log("Request body:", req.body); // Debug log
       const validatedData = podcastRequestSchema.parse(req.body);
       const { selectedText, instructionType, customInstructions, model, generateAudio, voice } = validatedData;
 
-      // Generate full podcast script for admin user
+      // Generate podcast script for any visitor
       const result = await generatePodcastScript({
         selectedText,
         instructionType,
@@ -1392,8 +991,6 @@ FEEDBACK: [explanation focusing on content accuracy]`;
   // Narration generation endpoint  
   app.post("/api/generate-narration", async (req, res) => {
     try {
-      const user = await getCurrentUser(req);
-      
       const { selectedText, voice } = req.body;
 
       if (!selectedText || !selectedText.trim()) {

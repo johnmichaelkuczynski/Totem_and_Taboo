@@ -86,26 +86,3 @@ export async function getUserFromSession(sessionId: string): Promise<User | null
   
   return storage.getUserById(session.userId);
 }
-
-export function isAdmin(user: User | null): boolean {
-  return user?.username === 'jmkuczynski' || user?.email === 'jmkuczynski@yahoo.com';
-}
-
-export function canAccessFeature(user: User | null): boolean {
-  // Credit system removed: everyone gets full access
-  return true;
-}
-
-export function getPreviewResponse(fullResponse: string, isUnregistered: boolean): string {
-  // Ensure fullResponse is a string
-  const responseString = String(fullResponse || '');
-  const words = responseString.split(' ');
-  const previewWords = words.slice(0, 200);
-  const previewText = previewWords.join(' ') + '...';
-  
-  if (isUnregistered) {
-    return previewText + '\n\n[PREVIEW - Please register and purchase credits to see the complete response. Click here to register and buy credits.]';
-  } else {
-    return previewText + '\n\n[PREVIEW - Purchase credits to see the complete response. Click here to buy credits.]';
-  }
-}

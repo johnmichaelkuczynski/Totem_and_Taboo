@@ -19,7 +19,7 @@ const tableOfContents = createTableOfContents();
 
 
 
-export default function NavigationSidebar() {
+export default function NavigationSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const handleNavClick = (id: string) => {
     console.log(`Clicking navigation item: ${id}`);
     
@@ -69,6 +69,7 @@ export default function NavigationSidebar() {
     if (element) {
       console.log(`Scrolling to element: ${element.tagName}#${element.id || 'no-id'}`);
       element.scrollIntoView({ behavior: "smooth", block: "start" });
+      onNavigate?.();
       
       // Add a temporary highlight to show the user where they landed
       element.style.backgroundColor = '#fef3c7';
@@ -81,7 +82,7 @@ export default function NavigationSidebar() {
   };
 
   return (
-    <aside className="w-48 bg-card shadow-sm border-r border-border sticky top-16 h-[calc(100vh-160px)]">
+    <aside className="w-full bg-card shadow-sm border-r border-border sticky top-[var(--book-header-height)] h-full md:h-[calc(100vh-var(--book-header-height))]">
       <div className="p-3 h-full flex flex-col">
         <h3 className="font-inter font-semibold text-sm text-foreground mb-3 flex-shrink-0">
           Table of Contents

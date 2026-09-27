@@ -4,10 +4,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MessageCircle, Send, Bot, User, Download, Mail, Copy, Printer, Lock, Trash2 } from "lucide-react";
+import { MessageCircle, Send, Bot, User, Download, Mail, Copy, Printer, Lock, Trash2, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { usePanelResize } from "@/hooks/use-panel-resize";
 
 import { copyToClipboard, downloadPDF, emailContent } from "@/lib/export-utils";
 import { renderMathInElement, renderMathString } from "@/lib/math-renderer";
@@ -18,11 +19,14 @@ interface ChatInterfaceProps {
   mathMode?: boolean;
   selectedText?: string;
   onSelectedTextUsed?: () => void;
+  minimized?: boolean;
+  onToggleMinimized?: () => void;
 
 }
 
-export default function ChatInterface({ selectedModel, mathMode = true, selectedText, onSelectedTextUsed }: ChatInterfaceProps) {
+export default function ChatInterface({ selectedModel, mathMode = true, selectedText, onSelectedTextUsed, minimized = false, onToggleMinimized }: ChatInterfaceProps) {
   const [message, setMessage] = useState("");
+  const inputResize = usePanelResize(80, 80, () => Math.max(80, window.innerHeight - 260), "height");
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [emailAddress, setEmailAddress] = useState("");
   const [contentToEmail, setContentToEmail] = useState("");
@@ -262,18 +266,24 @@ export default function ChatInterface({ selectedModel, mathMode = true, selected
   };
 
   return (
-    <aside className="w-[550px] bg-card border-l border-border sticky top-16 h-[calc(100vh-100px)]">
-      <div className="flex flex-col h-full overflow-hidden">
+    <aside className="w-full bg-card border-l border-border h-full">
+      {minimized ? (
+        <Button variant="ghost" size="icon" className="w-full mt-2" onClick={onToggleMinimized} aria-label="Restore chat" title="Restore chat">
+          <PanelRightOpen className="w-4 h-4" />
+        </Button>
+      ) : (
+      <div className="flex flex-col h-full min-w-0 overflow-hidden">
         {/* Chat Header */}
-        <div className="bg-muted px-4 py-3 border-b border-border">
-          <div className="flex items-center justify-between">
-            <div>
+        <div className="bg-muted px-3 py-3 border-b border-border">
+          <div className="flex items-center justify-between gap-1">
+            <div className="min-w-0">
               <h3 className="font-inter font-semibold text-sm text-foreground flex items-center">
                 <MessageCircle className="text-primary mr-2 w-4 h-4" />
                 AI Chat Interface
               </h3>
               <p className="text-xs text-muted-foreground mt-1">Ask questions about the paper</p>
             </div>
+            <div className="flex items-center shrink-0">
             <Button
               variant="ghost"
               size="sm"
@@ -284,6 +294,10 @@ export default function ChatInterface({ selectedModel, mathMode = true, selected
               <Trash2 className="w-3 h-3 mr-1" />
               Clear Chat
             </Button>
+            <Button variant="ghost" size="icon" onClick={onToggleMinimized} aria-label="Minimize chat" title="Minimize chat">
+              <PanelRightClose className="w-4 h-4" />
+            </Button>
+            </div>
           </div>
         </div>
 
@@ -336,7 +350,7 @@ export default function ChatInterface({ selectedModel, mathMode = true, selected
                           dangerouslySetInnerHTML={renderMessageContent(chat.response)}
                         />
                         {/* Export Controls */}
-                        <div className="flex items-center space-x-2 mt-3 pt-2 border-t border-blue-200">
+                           <div className="flex flex-wrap items-center gap-1 mt-3 pt-2 border-t border-blue-200">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -383,7 +397,7 @@ export default function ChatInterface({ selectedModel, mathMode = true, selected
         </ScrollArea>
 
         {/* Chat Input Form */}
-        <div className="p-4 border-t border-border bg-card">
+        <div className="p-4 border-t border-border bg-card flex-shrink-0 max-h-[calc(100%-88px)] overflow-y-auto">
           {selectedText && (
             <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200 dark:border-blue-800">
               <div className="text-xs text-blue-600 dark:text-blue-400 font-medium mb-1">
@@ -404,18 +418,33 @@ export default function ChatInterface({ selectedModel, mathMode = true, selected
           )}
           
           <form onSubmit={handleSubmit} className="space-y-3">
-            <Textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={selectedText ? "Ask about the selected text..." : "Ask a question about the document..."}
-              className="min-h-[80px] resize-none text-sm"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSubmit(e);
-                }
-              }}
-            />
+            <div className="relative">
+              <Textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={selectedText ? "Ask about the selected text..." : "Ask a question about the document..."}
+                className="resize-none overflow-y-auto text-sm pb-4"
+                style={{ height: inputResize.size }}
+                aria-label="Chat message"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSubmit(e);
+                  }
+                }}
+              />
+              <div
+                {...inputResize}
+                role="separator"
+                aria-label="Resize chat message field"
+                aria-orientation="horizontal"
+                aria-valuemin={80}
+                aria-valuenow={inputResize.size}
+                tabIndex={0}
+                title="Drag the bottom edge to resize message field"
+                className="absolute bottom-0 left-0 right-0 h-3 cursor-row-resize touch-none rounded-b-md border-b-2 border-primary/40 hover:bg-primary/15 hover:border-primary focus:bg-primary/15 focus:border-primary z-10"
+              />
+            </div>
             <div className="flex justify-end">
               <Button 
                 type="submit" 
@@ -438,7 +467,8 @@ export default function ChatInterface({ selectedModel, mathMode = true, selected
             </div>
           </form>
         </div>
-      </div>
+       </div>
+      )}
 
       {/* Email Dialog */}
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>

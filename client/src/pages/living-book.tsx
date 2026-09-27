@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
-import { BookOpen, Edit3 } from "lucide-react";
+import { BookOpen, Edit3, List, MessageCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NavigationSidebar from "@/components/navigation-sidebar";
+import InstructionInterface from "@/components/instruction-interface";
+import { usePanelResize } from "@/hooks/use-panel-resize";
 import DocumentContent from "@/components/document-content";
 
 import ChatInterface from "@/components/chat-interface";
@@ -27,6 +29,29 @@ import type { AIModel } from "@shared/schema";
 export default function LivingBook() {
   const [selectedModel, setSelectedModel] = useState<AIModel>("openai");
   const [mathMode, setMathMode] = useState<boolean>(true);
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(64);
+  const [chatMinimized, setChatMinimized] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<"contents" | "chat" | null>(null);
+  const tocResize = usePanelResize(192, 140, () => window.innerWidth - 320 - (chatMinimized ? 42 : 220), "width");
+  const chatResize = usePanelResize(340, 220, () => window.innerWidth - Math.min(tocResize.size, window.innerWidth - 540) - 320, "width", -1);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeMobilePanel = () => {
+      if (desktop.matches) setMobilePanel(null);
+    };
+    desktop.addEventListener("change", closeMobilePanel);
+    return () => desktop.removeEventListener("change", closeMobilePanel);
+  }, []);
+
+  useEffect(() => {
+    if (!headerRef.current) return;
+    const observer = new ResizeObserver(() => setHeaderHeight(headerRef.current?.offsetHeight ?? 64));
+    observer.observe(headerRef.current);
+    setHeaderHeight(headerRef.current.offsetHeight);
+    return () => observer.disconnect();
+  }, []);
 
   const [selectedTextForChat, setSelectedTextForChat] = useState<string>("");
   const [rewriteModalOpen, setRewriteModalOpen] = useState(false);
@@ -62,6 +87,8 @@ export default function LivingBook() {
 
   const handleTextSelectedForChat = (text: string) => {
     setSelectedTextForChat(text);
+    setChatMinimized(false);
+    setMobilePanel("chat");
   };
 
   const handleSelectedTextUsed = () => {
@@ -106,6 +133,8 @@ export default function LivingBook() {
       setQuizModalOpen(true);
     } else if (action === 'chat') {
       setSelectedTextForChat(chunk);
+      setChatMinimized(false);
+      setMobilePanel("chat");
     } else if (action === 'rewrite') {
       setSelectedTextForRewrite(chunk);
       setRewriteMode("selection");
@@ -206,20 +235,20 @@ export default function LivingBook() {
 
 
   return (
-    <div className="bg-background text-foreground min-h-screen">
+    <div className="bg-background text-foreground min-h-screen" style={{ "--book-header-height": `${headerHeight}px` } as React.CSSProperties}>
       {/* Header */}
-      <header className="bg-card shadow-sm border-b border-border sticky top-0 z-50">
+      <header ref={headerRef} className="bg-card shadow-sm border-b border-border sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-1 sm:space-x-3">
-              <BookOpen className="text-primary text-base sm:text-lg" />
-              <div className="flex flex-col">
-                <h1 className="font-inter font-semibold text-sm sm:text-base text-foreground">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1 min-h-16 py-2 lg:py-0">
+            <div className="flex items-center gap-1 sm:gap-3 min-w-0">
+              <BookOpen className="text-primary w-4 h-4 flex-shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <h1 className="font-inter font-semibold text-sm sm:text-base text-foreground truncate">
                   Totem and Taboo
                 </h1>
                 <div className="hidden sm:flex items-center space-x-3">
                   <a 
-                    href="mailto:zhi@zhisystems.org"
+                    href="mailto:CONTACT@ZHISYSTEMS.AI"
                     className="text-xs text-blue-600 hover:text-blue-800 hover:underline"
                     data-testid="link-contact-us"
                   >
@@ -232,10 +261,13 @@ export default function LivingBook() {
                   >
                     Administrative
                   </Link>
+                  <Link href="/diagnostics" className="text-xs text-muted-foreground hover:text-foreground hover:underline" data-testid="link-diagnostics">
+                    Diagnostics
+                  </Link>
                 </div>
               </div>
             </div>
-            <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4 overflow-x-auto">
+            <div className="flex flex-wrap lg:flex-nowrap items-center gap-1 md:gap-2 min-w-0 w-full lg:w-auto">
               <MathToggle 
                 mathMode={mathMode} 
                 onToggle={setMathMode} 
@@ -245,7 +277,7 @@ export default function LivingBook() {
                 variant="outline"
                 size="sm"
                 onClick={handleChunkRewrite}
-                className="flex items-center space-x-1 sm:space-x-2"
+                className="flex items-center space-x-1 sm:space-x-2 shrink-0"
               >
                 <Edit3 className="w-4 h-4" />
                 <span className="hidden sm:inline">Rewrite Document</span>
@@ -259,7 +291,7 @@ export default function LivingBook() {
                   const fullText = getFullDocumentContent();
                   handleCreateStudyGuideFromSelection(fullText);
                 }}
-                className="flex items-center space-x-1 sm:space-x-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+                className="flex items-center space-x-1 sm:space-x-2 text-blue-600 border-blue-200 hover:bg-blue-50 shrink-0"
               >
                 <BookOpen className="w-4 h-4" />
                 <span className="hidden sm:inline">Study Guide</span>
@@ -278,14 +310,27 @@ export default function LivingBook() {
         </div>
       </header>
 
-      <div className="flex max-w-none w-full main-content-with-bottom-bar">
-        {/* Navigation Sidebar - MOBILE FIX: Wider for readability, normal on desktop */}
-        <div className="w-20 md:w-60 flex-shrink-0">
-          <NavigationSidebar />
+      <div className="flex md:hidden items-center gap-1 p-1 border-b border-border">
+        <Button variant="outline" size="sm" onClick={() => setMobilePanel("contents")}><List className="w-4 h-4 mr-1" /> Contents</Button>
+        <Button variant="outline" size="sm" onClick={() => { setChatMinimized(false); setMobilePanel("chat"); }}><MessageCircle className="w-4 h-4 mr-1" /> Chat</Button>
+        <a href="mailto:CONTACT@ZHISYSTEMS.AI" className="ml-auto text-xs text-muted-foreground underline" aria-label="Email CONTACT@ZHISYSTEMS.AI">Contact</a>
+        <Link href="/diagnostics" className="text-xs text-muted-foreground underline">Diagnostics</Link>
+      </div>
+      <div className="flex max-w-none w-full pb-12">
+        {/* Desktop widths are draggable; mobile panels open over the document. */}
+        <div className={`${mobilePanel === "contents" ? "fixed bottom-0 top-[var(--book-header-height)] left-0 z-40 w-[min(85vw,340px)] bg-card shadow-xl" : "hidden"} md:block md:sticky md:top-[var(--book-header-height)] md:self-start md:flex-shrink-0 md:h-[calc(100vh-var(--book-header-height))]`}>
+          <div className="hidden md:block" style={{ width: `min(${tocResize.size}px, calc(100vw - ${chatMinimized ? 362 : 540}px))` }}>
+            <NavigationSidebar />
+          </div>
+          {mobilePanel === "contents" && <div className="md:hidden h-full">
+            <Button variant="ghost" size="sm" onClick={() => setMobilePanel(null)} className="absolute right-2 top-2 z-10" aria-label="Close contents"><X className="w-4 h-4" /></Button>
+            <NavigationSidebar onNavigate={() => setMobilePanel(null)} />
+          </div>}
+          <div {...tocResize} role="separator" aria-label="Resize table of contents" aria-orientation="vertical" aria-valuemin={140} aria-valuenow={tocResize.size} tabIndex={0} title="Drag to resize table of contents" className="hidden md:block absolute right-0 top-0 bottom-0 w-2 cursor-col-resize touch-none bg-border/40 hover:bg-primary/50 focus:bg-primary/50 z-10" />
         </div>
 
         {/* Main Content Area - WIDER: Double the width for better readability */}
-        <main className="flex-1 max-w-none md:max-w-7xl px-1 md:px-4">
+        <main className="flex-1 min-w-0 max-w-none px-2 md:px-4">
           {/* Document Content */}
           <DocumentContent 
             mathMode={mathMode}
@@ -299,16 +344,26 @@ export default function LivingBook() {
           />
         </main>
 
-        {/* Chat Panel - NARROWER: Half the width to give more space to document */}
-        <div className="w-4 md:w-48 flex-shrink-0">
+        {/* Chat remains mounted so drafts and conversation survive minimization. */}
+        <div className={`${mobilePanel === "chat" ? "fixed inset-x-0 top-[var(--book-header-height)] bottom-[42px] z-40 bg-card shadow-xl" : "hidden"} md:block md:sticky md:top-[var(--book-header-height)] md:self-start md:flex-shrink-0 md:h-[calc(100vh-var(--book-header-height)-42px)]`}>
+          {!chatMinimized && <div {...chatResize} role="separator" aria-label="Resize chat panel" aria-orientation="vertical" aria-valuemin={220} aria-valuenow={chatResize.size} tabIndex={0} title="Drag to resize chat" className="hidden md:block absolute left-0 top-0 bottom-0 w-2 cursor-col-resize touch-none bg-border/40 hover:bg-primary/50 focus:bg-primary/50 z-10" />}
+          <div className="w-full h-full md:w-[var(--chat-width)]" style={{ "--chat-width": chatMinimized ? "42px" : `min(${chatResize.size}px, calc(100vw - min(${tocResize.size}px, calc(100vw - 540px)) - 320px))` } as React.CSSProperties}>
+            {mobilePanel === "chat" && <Button variant="ghost" size="sm" onClick={() => setMobilePanel(null)} className="md:hidden absolute right-1 top-14 z-10" aria-label="Close chat"><X className="w-4 h-4" /> Close</Button>}
           <ChatInterface 
             selectedModel={selectedModel} 
             mathMode={mathMode}
             selectedText={selectedTextForChat}
             onSelectedTextUsed={() => setSelectedTextForChat("")}
+             minimized={chatMinimized}
+             onToggleMinimized={() => {
+               if (mobilePanel === "chat" && window.matchMedia("(max-width: 767px)").matches) setMobilePanel(null);
+               else setChatMinimized(value => !value);
+             }}
           />
+          </div>
         </div>
       </div>
+      <InstructionInterface selectedModel={selectedModel} mathMode={mathMode} />
 
 
 

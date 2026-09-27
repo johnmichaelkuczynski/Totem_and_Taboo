@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Send } from "lucide-react";
+import { Send, ChevronDown, ChevronUp } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import VoiceRecorder from "@/components/voice-recorder";
+import { usePanelResize } from "@/hooks/use-panel-resize";
 import type { AIModel } from "@shared/schema";
 
 interface InstructionInterfaceProps {
@@ -19,6 +20,8 @@ export default function InstructionInterface({ selectedModel, mathMode = true, i
   const [instruction, setInstruction] = useState("");
   const [response, setResponse] = useState("");
   const [showResponse, setShowResponse] = useState(false);
+  const [minimized, setMinimized] = useState(true);
+  const resize = usePanelResize(260, 160, () => window.innerHeight - 80, "height", -1);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -71,11 +74,19 @@ export default function InstructionInterface({ selectedModel, mathMode = true, i
   };
 
   return (
-    <div className="bg-card border-t border-border p-6 fixed bottom-0 left-0 right-0 z-40">
-      <div className="max-w-4xl">
-        <h2 className="font-inter font-semibold text-lg text-foreground mb-3">
-          AI Instruction Interface
-        </h2>
+    <section className="bg-card border-t border-border fixed bottom-0 left-0 right-0 z-40 shadow-lg flex flex-col" style={{ height: minimized ? 42 : `min(${resize.size}px, calc(100vh - 80px))` }} aria-label="AI instruction panel">
+      {!minimized && (
+        <div {...resize} role="separator" aria-label="Resize instruction panel" aria-orientation="horizontal" aria-valuemin={160} aria-valuenow={resize.size} tabIndex={0} title="Drag to resize instructions" className="absolute -top-1 left-0 right-0 h-2 cursor-row-resize touch-none bg-border/50 hover:bg-primary/50 focus:bg-primary/50 z-10" />
+      )}
+      <div className="flex items-center justify-between px-4 h-[42px] shrink-0 bg-muted">
+        <h2 className="font-inter font-semibold text-sm text-foreground">AI Instructions</h2>
+        <Button variant="ghost" size="sm" onClick={() => setMinimized(value => !value)} aria-label={minimized ? "Restore instructions" : "Minimize instructions"}>
+          {minimized ? <ChevronUp className="w-4 h-4 mr-1" /> : <ChevronDown className="w-4 h-4 mr-1" />}
+          {minimized ? "Restore" : "Minimize"}
+        </Button>
+      </div>
+      {!minimized && <div className="overflow-y-auto flex-1 p-3 sm:p-4">
+       <div className="max-w-4xl mx-auto">
         <form onSubmit={handleSubmit} className="space-y-4">
           <Textarea
             value={instruction}
@@ -88,9 +99,8 @@ export default function InstructionInterface({ selectedModel, mathMode = true, i
                 }
               }
             }}
-            className="w-full h-24 resize-none focus:ring-2 focus:ring-blue-500"
+            className="w-full h-20 min-h-[60px] resize-y focus:ring-2 focus:ring-blue-500"
             placeholder="Ask a question, give a command, or modify the content... (Press Enter to send, Shift+Enter for new line)"
-            autoFocus
           />
           <div className="flex justify-between items-center">
             <VoiceRecorder 
@@ -129,7 +139,8 @@ export default function InstructionInterface({ selectedModel, mathMode = true, i
             </div>
           </div>
         )}
-      </div>
-    </div>
+       </div>
+      </div>}
+    </section>
   );
 }

@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import LivingBook from "@/pages/living-book";
 import Administrative from "@/pages/administrative";
+import Diagnostics from "@/pages/diagnostics";
 
 import NotFound from "@/pages/not-found";
 
@@ -35,6 +36,7 @@ function Router() {
     <Switch>
       <Route path="/" component={LivingBook} />
       <Route path="/administrative" component={Administrative} />
+      <Route path="/diagnostics" component={Diagnostics} />
 
       <Route component={NotFound} />
     </Switch>

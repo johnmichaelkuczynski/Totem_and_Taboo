@@ -16,12 +16,12 @@ const modelOptions = [
 
 export default function ModelSelector({ selectedModel, onModelChange }: ModelSelectorProps) {
   return (
-    <div className="flex items-center space-x-2">
-      <Label className="text-sm font-medium text-muted-foreground font-inter">
+    <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+      <Label className="hidden sm:inline text-sm font-medium text-muted-foreground font-inter whitespace-nowrap">
         AI Model:
       </Label>
       <Select value={selectedModel} onValueChange={onModelChange}>
-        <SelectTrigger className="w-40">
+        <SelectTrigger className="w-28 sm:w-40">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
